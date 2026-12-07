@@ -1,0 +1,1 @@
+Petribox is open source under MIT or Apache-2.0. [Report a bug](https://github.com/KuchiSofts/petribox/issues/new/choose) · [Ask a question](https://github.com/KuchiSofts/petribox/discussions) · [Report a security problem](https://github.com/KuchiSofts/petribox/security/advisories/new)
