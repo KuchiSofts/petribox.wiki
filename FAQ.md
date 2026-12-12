@@ -2,36 +2,40 @@
 
 ## How is this different from Windows Sandbox?
 
-Windows Sandbox gives you a throwaway copy of Windows. Petribox gives you a throwaway machine of the system you pick, with the hardware you pick, and a command line made for scripts and agents. Today that system is Ubuntu; Windows and others are on the way.
+Windows Sandbox only gives you a throwaway copy of Windows with fixed defaults. Petribox gives you a native app and scriptable CLI for throwaway or saved VMs with custom CPUs, RAM, screen size, guest CPU name, and an `internet`-only default network that blocks your PC and LAN. Today Ubuntu 26.04 works; Windows 11, Windows XP, Android, and custom ISOs are on the roadmap.
 
 ## Does closing a sandbox really delete everything?
 
-Yes, for a throwaway sandbox (the default). Everything the guest wrote went to a temporary disk in the sandbox's run folder, and that folder is deleted when the sandbox closes. Only sandboxes you name with `persist = true` keep their disk.
+Yes, for a throwaway sandbox (the default). Everything the guest wrote went to a temporary copy-on-write disk inside the run folder, which is deleted on close. Only named saved sandboxes (`persist = true` or **Keep my files** in `Petribox.exe`) keep their disk between runs.
 
-## Can a virus in the sandbox reach my PC?
+## Can I copy files into a sandbox?
 
-It runs inside a separate virtual machine with no access to your files. Read the [security model](Security-Model) for exactly what a sandbox can reach, including the network limits that apply while networking is on.
+Yes. Drag and drop files or folders onto the `Petribox.exe` window, use **Copy in** in the toolbar, or run `petri copy <id> <paths...>`. Files land on the guest's Desktop (`~/Desktop`) with SHA-256 verification. Copy-in is strictly one-way; the guest cannot browse or request files from your PC.
 
-## Why does Petribox not offer an ISO download of Windows or macOS?
+## Can a virus in the sandbox reach my PC or local network?
 
-Because it would break their licenses. Petribox downloads each system from its official source on your own PC. See [Supported systems](Supported-Systems).
+The guest runs in a full virtual machine with no shared host folders, no shared clipboard, and — in the default `internet` network mode — Petribox's own userspace network stack blocks your PC, `localhost`, your local network, and local DNS names. For maximum isolation, use `--no-net` (**No network**). See [Security model](Security-Model) for full details and limits.
+
+## Why does Petribox not bundle OS ISOs?
+
+Redistributing Windows, macOS, or Linux ISOs would violate licenses and bloat releases. Petribox downloads each OS directly from its official publisher on your PC and verifies published checksums locally. See [Supported systems](Supported-Systems).
 
 ## How fast does a sandbox start?
 
-On a desktop PC with a Ryzen 9 7950X, the median of 10 windowed starts was 16.1 seconds to a ready desktop, and headless starts take about 14 seconds. The goal is under 10 seconds.
+On a desktop PC (Ryzen 9 7950X), median cold start is **16.1 s** windowed (~14 s headless) to a ready Ubuntu desktop. Under 10 seconds is tracked in issue #11.
 
-## How much memory does it use?
+## How much CPU and RAM does the app itself use?
 
-A sandbox gets 4 GB by default; change it with `--memory`. The Ubuntu desktop itself uses about 690 MB when idle.
+Over a 30-minute budget run, `Petribox.exe` used **0.18%** of one CPU core while the guest was idle, peaked under **127 MB** RAM, and showed zero memory growth. The Ubuntu guest uses ~690 MB RAM when idle (4 GB allocated by default, configurable down to 512 MB).
 
-## Does it work without internet?
+## Does it work offline?
 
-Yes, once setup and the image build are done. Use `--no-net` to give the guest no network at all.
+Yes. Once setup and the image build finish, starting and using sandboxes needs no internet connection. Use `--no-net` (**No network**) for fully offline guests.
 
-## Does it collect data?
+## Does Petribox collect telemetry?
 
-No. Petribox has no telemetry and no accounts, and it only goes online during `petri setup` and `petri image build`.
+No telemetry, no analytics, no accounts. `petri` only goes online during `petri setup` and `petri image build`. `Petribox.exe` optionally checks GitHub's latest release tag at most once per day (sending only `Petribox/<version>`), which you can disable in **Settings** or `settings.toml`.
 
 ## Which hosts are supported?
 
-Windows 11 today. Linux and macOS hosts are planned; the code already compiles there.
+Windows 11 (64-bit) today. Linux and macOS hosts are planned; the codebase already compiles on macOS in CI.

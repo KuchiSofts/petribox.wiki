@@ -1,28 +1,31 @@
 <p align="center"><img src="images/petribox-256.png" width="112" alt="Petribox icon"></p>
 
-# Petribox wiki
+# Petribox Wiki
 
-Petribox starts a clean, throwaway virtual machine with one command. You test your software in it, close it, and its disk is deleted. This wiki is the full guide; the [README](https://github.com/KuchiSofts/petribox#readme) is the short version.
+Petribox launches clean, isolated virtual machines for testing your software — from the native **`Petribox.exe`** desktop app or the **`petri`** CLI. Test your app, inspect its behavior, and close the window; by default its temporary disk is deleted on close, and nothing on your PC was shared with it.
+
+This wiki is the full user and developer guide. The [README](https://github.com/KuchiSofts/petribox#readme) is the concise overview.
 
 <p align="center"><img src="images/desktop.gif" width="720" alt="A Petribox window boots into a clean Ubuntu desktop"></p>
 
-## Start here
+## Getting started
 
-1. [Installation](Installation): what your PC needs and how to set it up.
-2. [Quick start](Quick-Start): your first sandbox in three commands.
-3. [Commands](Commands): every command and option, with examples.
+1. [Installation](Installation) — requirements, prebuilt release zip, QEMU & hypervisor setup, and building your first image.
+2. [The Petribox app](Petribox-App) — desktop guide for `Petribox.exe` (system cards, hardware/network/storage controls, drag-and-drop copy-in, live telemetry).
+3. [Quick start](Quick-Start) — your first throwaway and background sandboxes.
+4. [Commands](Commands) — complete `petri` CLI reference with flags and examples.
 
 ## Guides
 
-- [Custom hardware](Custom-Hardware): CPU count, memory, screen size and the CPU name the guest sees.
-- [Config files](Config-Files): save a sandbox setup in a TOML file, and keep a machine between runs.
-- [Automation and JSON](Automation-and-JSON): drive Petribox from scripts, CI jobs and AI coding agents.
-- [Supported systems](Supported-Systems): what runs today, what is planned, and where each system comes from.
+- [Custom hardware](Custom-Hardware) — CPU count, memory, screen size, and custom guest CPU name.
+- [Config files](Config-Files) — TOML sandbox definitions and persistent saved sandboxes.
+- [Automation and JSON](Automation-and-JSON) — driving Petribox from scripts, CI pipelines, and AI coding agents.
+- [Supported systems](Supported-Systems) — what works today, what is planned, and official image sources.
 
 ## Reference
 
-- [How it works](How-It-Works): the supervisor, the engine and the life of a sandbox.
-- [Security model](Security-Model): what a sandbox can and cannot reach.
-- [Troubleshooting](Troubleshooting): error codes and fixes.
-- [FAQ](FAQ)
-- [Building from source](Building-from-Source)
+- [How it works](How-It-Works) — supervisor lifecycle, local sockets, userspace network, and guest agent.
+- [Security model](Security-Model) — isolation boundary, default `internet`-only network, and one-way copy-in.
+- [Troubleshooting](Troubleshooting) — stable JSON error codes and solutions to common problems.
+- [FAQ](FAQ) — quick answers to common questions.
+- [Building from source](Building-from-Source) — Rust workspace layout, `cargo xtask`, and test suites.

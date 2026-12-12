@@ -1,17 +1,18 @@
-[Home](Home)
+**[Home](Home)**
 
-Getting started
+**Getting started**
 - [Installation](Installation)
+- [The Petribox app](Petribox-App)
 - [Quick start](Quick-Start)
 - [Commands](Commands)
 
-Guides
+**Guides**
 - [Custom hardware](Custom-Hardware)
 - [Config files](Config-Files)
 - [Automation and JSON](Automation-and-JSON)
 - [Supported systems](Supported-Systems)
 
-Reference
+**Reference**
 - [How it works](How-It-Works)
 - [Security model](Security-Model)
 - [Troubleshooting](Troubleshooting)

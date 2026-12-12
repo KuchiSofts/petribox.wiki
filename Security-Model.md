@@ -1,41 +1,42 @@
 # Security model
 
-Security is the first rule of this project. This page says plainly what a sandbox can and cannot do, including the parts that are not finished yet. If you find a way around any of it, please report it privately as described in [SECURITY.md](https://github.com/KuchiSofts/petribox/security/policy).
+Security is the first rule of Petribox. This page explains plainly what a sandbox can and cannot reach. If you find a vulnerability, report it privately via [SECURITY.md](https://github.com/KuchiSofts/petribox/security/policy).
 
-## The wall
+## The isolation boundary
 
-Each sandbox is a full virtual machine. Programs inside it run on their own kernel, on virtual hardware, under the Windows hypervisor. They do not run on your Windows at all, so a virus opened inside a sandbox infects the sandbox's own system, which is deleted when it closes.
+Each sandbox is a full hardware-virtualized virtual machine. Guest code runs on its own kernel and virtual hardware under the Windows hypervisor — never directly on your Windows host. By default, everything the guest writes goes to a temporary copy-on-write disk that is deleted when the sandbox closes.
 
 ## What a sandbox cannot reach
 
-- Your files. No host folder is shared with a sandbox, and there is no drag and drop or shared clipboard yet.
-- Your clipboard, microphone, camera, printers and USB devices. None of them is connected to the virtual machine.
-- The base image. It is read-only; each sandbox writes to its own temporary disk.
-- Other sandboxes. Each has its own disk and its own QEMU process.
-- The sandbox controls. They are sockets in a run folder that only your account can open, not network ports.
+- **Your files:** No host directory is shared with the guest. Drag-and-drop and `petri copy` send files strictly one way onto the guest's Desktop; the guest cannot request files from your PC, and symlinks inside copied folders are skipped rather than followed.
+- **Host peripherals:** Clipboard, microphone, camera, printers, and USB devices are never attached.
+- **Your PC and local network (default):** The default `internet` network mode blocks your PC, `localhost`, your host's subnets and gateways, private/reserved IP ranges, and local DNS names.
+- **The base image:** Marked read-only once built; each sandbox writes to its own overlay disk.
+- **Other sandboxes:** Each sandbox has its own disk, run folder, supervisor process, and QEMU instance.
+- **Sandbox control channels:** QMP, VNC, virtio-serial agent, and supervisor sockets are local Unix domain sockets inside a single-user ACL folder — never listening on TCP ports.
 
-## What a sandbox can reach, with networking on
+## Network modes
 
-Networking is on by default, through QEMU's user-mode network. With it, a sandbox can reach:
+| Mode | What the guest can reach |
+|---|---|
+| `internet` *(default)* | Public internet addresses only. Petribox's own `#![forbid(unsafe_code)]` userspace network (`petribox-net`) rejects loopback, link-local, RFC 1918, CGNAT, ULA, multicast, the host's own active subnets/gateways (re-checked when interfaces/VPNs change), and local DNS names — including public hostnames that resolve to private IPs. |
+| `none` (`--no-net`) | Nothing. No virtual network device is attached. |
+| `host` | The public internet, this PC (including `localhost` services), and your local network via QEMU user-mode networking. Use only for trusted workloads; highlighted in amber in the Petribox app. |
 
-- The internet.
-- Machines on your local network.
-- Services listening on your own PC, including ones bound to `localhost`.
+## Guarding the host from untrusted guest input
 
-QEMU's user-mode network has no switch to block the last two. For software you do not trust, start the sandbox with `--no-net`, or set `mode = "none"` in a config file. A network mode that allows the internet but blocks your PC and your local network is the first item of the next step.
-
-## Guarding the host from the guest's output
-
-The only text a guest sends to the host is a short ready report. Petribox reduces the CPU name in it to printable ASCII of at most 47 characters before it is printed, so a program in the guest cannot send terminal escape codes to your terminal. Console output shown during an image build is filtered the same way.
+- Every value received from the guest agent (CPU name, copied item names, frame headers, paths) is validated and length-bounded before use. Terminal control codes are stripped so a guest cannot inject escape sequences (such as OSC 52 clipboard writes) into your host terminal.
+- Guest VNC updates are decoded in safe Rust with strict screen-size and rectangle-bounds checks; server clipboard and bell messages are ignored.
+- Release update checks build the release page URL strictly from a validated `v?x.y.z` version tag rather than trusting network-supplied URLs.
 
 ## Guarding Petribox's own files
 
-- The data folder and every run folder are created with a single permission entry: full access for your account, and nothing for other accounts. They are created that way in one Windows call, so they never exist with wider permissions, not even for a moment.
-- QEMU is downloaded over HTTPS and checked against a SHA-512 sum built into Petribox before it runs. It runs as you, never as administrator.
-- System images are checked against their publisher's checksums; a file that does not match is deleted.
-- QEMU is never taken from a relative folder on your `PATH`, so a program left in the folder you start `petri` from cannot pose as QEMU.
-- Paths that Petribox prints or logs show your home folder as `~`.
+- The data folder and every run folder are created in a single Windows API call with a single-user ACL (full access for your account only; zero access for other local accounts).
+- QEMU is downloaded over HTTPS, verified against a compiled-in SHA-512 digest, and installed without administrator rights.
+- OS images are verified against their official publisher checksums; mismatched files are deleted immediately.
+- Relative `PATH` entries are ignored when locating QEMU so a binary placed in the current working directory cannot masquerade as QEMU.
+- Printed output and logs automatically scrub your home directory to `~`.
 
 ## Limits
 
-A virtual machine is a strong wall, and it is not a proof. A bug in QEMU, in the virtual devices or in the Windows hypervisor could let a program out. Keep Windows and Petribox up to date. Petribox is young and has not had an outside security review yet.
+A virtual machine is a strong wall, not an absolute proof. A bug in QEMU, virtual devices, or the Windows hypervisor could still allow an escape. Keep Windows, QEMU, and Petribox up to date.

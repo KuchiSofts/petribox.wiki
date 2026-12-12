@@ -1,18 +1,34 @@
 # Quick start
 
-You need `petri setup` done and the Ubuntu image built (see [Installation](Installation)).
+Make sure setup is complete and the Ubuntu image is built (see [Installation](Installation)).
 
-## Open a sandbox
+## Using the desktop app
+
+1. Open **`Petribox.exe`**.
+2. Click **Start Ubuntu 26.04** (or double-click the Ubuntu card, or press **Enter**).
+3. Wait ~15 seconds for the clean Ubuntu desktop to appear inside the Petribox window. You are logged in as `tester` (password `tester`, passwordless `sudo`).
+4. Drag and drop files or folders onto the window to copy them onto the guest's Desktop.
+5. Close the window when you are finished — the temporary disk is deleted automatically.
+
+See [The Petribox app](Petribox-App) for hardware presets, network modes, saved sandboxes, and toolbar shortcuts.
+
+## Using the command line
 
 ```powershell
 petri run ubuntu
 ```
 
-A window opens and boots straight into a clean Ubuntu desktop, in about 15 seconds on a desktop PC. You are logged in as `tester`. The password is also `tester`, and `sudo` works without one.
+When `Petribox.exe` sits beside `petri.exe`, the sandbox opens directly in a Petribox window. Close the window or press Ctrl+C in the terminal to discard the sandbox.
 
-Use the machine as you like: install your app, run it, break things. When you are done, close the window or press Ctrl+C in the terminal. The sandbox's disk is deleted, and the next `petri run ubuntu` starts from the same clean state.
+### Copy files into a running sandbox
 
-## Run it in the background
+```powershell
+petri copy <id> .\my-app.deb .\test-data
+```
+
+Files and folders are copied one-way onto the guest's Desktop (`~/Desktop`) with SHA-256 verification. Symlinks inside folders are skipped and listed rather than followed.
+
+### Run in the background
 
 ```powershell
 petri run ubuntu --detach
@@ -24,20 +40,20 @@ petri stop <id>
 
 <sub>The wait for the desktop is shortened in the animation; the output shows the real time.</sub>
 
-`--detach` returns once the guest's desktop is on screen and leaves the sandbox running. `petri list` shows what is running, and `petri stop` closes one sandbox (`petri stop --all` closes them all). Add `--headless` when you do not need a window at all.
+`--detach` waits until the guest desktop is ready, prints the sandbox ID, and returns while the sandbox keeps running. Add `--headless` for CI or scripts that do not need a window.
 
-## Save a picture of the screen
+### Save a screenshot
 
 ```powershell
 petri screenshot <id> desktop.png
 ```
 
-This works for windowed and headless sandboxes alike. Here is what a fresh 1920x1080 desktop looks like:
+Works for both windowed and headless sandboxes:
 
 <p align="center"><img src="images/desktop.png" width="720" alt="A screenshot of the clean Ubuntu desktop that petri screenshot saved"></p>
 
 ## Next steps
 
-- Give the guest different hardware: [Custom hardware](Custom-Hardware).
+- Tune CPUs, RAM, screen size, and CPU name: [Custom hardware](Custom-Hardware).
 - Keep a machine between runs: [Config files](Config-Files).
-- Drive it from a script or an agent: [Automation and JSON](Automation-and-JSON).
+- Drive sandboxes from scripts or agents: [Automation and JSON](Automation-and-JSON).

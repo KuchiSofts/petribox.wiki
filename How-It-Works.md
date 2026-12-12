@@ -2,31 +2,35 @@
 
 ```mermaid
 flowchart LR
-    cli["petri (CLI)"] -- "local socket, user-only folder" --> sup["supervisor<br/>one per sandbox"]
+    cli["petri (CLI)"] -- "local socket, user-only ACL" --> sup["supervisor<br/>one per sandbox"]
     sup -- "QMP" --> qemu["QEMU + Windows Hypervisor Platform"]
-    qemu --> guest["guest system"]
-    guest -- "ready report<br/>(CPU, memory, CPU name)" --> sup
+    qemu --> agent
+    app["Petribox app"] -- "screen, keys, mouse<br/>(VNC over local socket)" --> qemu
+    agent["petribox-agent<br/>(in guest)"] -- "ready report, stats,<br/>copy-in (virtio serial)" --> sup
+    sup -- "petribox-net<br/>(internet only)" --> net(("Internet"))
     img[("read-only image")] --> overlay[("temporary disk<br/>deleted on close")]
     overlay --> qemu
 ```
 
 ## The life of a sandbox
 
-1. `petri run` checks the request and becomes the sandbox's supervisor. With `--detach` it starts the supervisor as a separate background process instead and returns once the sandbox is ready. Every sandbox has its own supervisor, so one crashing sandbox cannot take others with it.
-2. The supervisor makes a run folder named after the sandbox's id, readable only by your account, and creates a temporary disk there on top of the read-only image.
-3. It starts QEMU inside a Windows job object set to kill everything in it when the job closes. QEMU therefore cannot outlive its supervisor.
-4. QEMU boots the image's kernel directly, without firmware menus or a boot loader, under the Windows hypervisor.
-5. A small service in the guest waits until the desktop is drawn and then reports the guest's CPU count, memory and CPU name over a private virtual serial port. Only then is the sandbox `ready`.
-6. When the window closes, `petri stop` runs or the terminal goes away, the supervisor ends QEMU, deletes the temporary disk and removes the run folder.
+1. `petri run` (or `Petribox.exe run`) validates the configuration and starts a dedicated supervisor process for that sandbox. Because each sandbox has its own supervisor, one failing sandbox cannot take down others.
+2. The supervisor creates `<data>\run\<id>` with a single-user Windows ACL and creates a copy-on-write qcow2 overlay disk on top of the read-only base image (or opens `<data>\sandboxes\<name>\disk.qcow2` for a saved sandbox).
+3. In default `internet` mode, the supervisor starts `petribox-net` on a local socket pair to filter all guest packets and DNS queries before relaying public internet traffic.
+4. The supervisor starts QEMU inside a Windows kill-on-close job object (using `CREATE_SUSPENDED` so QEMU joins the job before executing a single instruction). QEMU therefore cannot outlive its supervisor.
+5. Throwaway sandboxes boot the exported kernel directly for fast startup; saved sandboxes boot via UEFI/GRUB so guest kernel upgrades take effect.
+6. Inside the guest, `petribox-agent` waits until GNOME draws the desktop, sends the `Hello` / ready report (CPU count, RAM, CPU model) over the private virtio-serial port, and then serves stats and one-way copy-in requests.
+7. `Petribox.exe` connects to QEMU's local VNC socket on a background thread and uploads only changed screen rectangles, keeping idle CPU near 0%.
+8. When the window closes, `petri stop` runs, or the owner exits, the supervisor shuts down QEMU, deletes the temporary overlay disk, and removes the run folder.
 
-## Talking to a sandbox
+## Local sockets only
 
-`petri list`, `stop` and `screenshot` talk to the supervisor over a Unix domain socket in the run folder. QEMU's own control channel (QMP) and the guest's serial port are sockets in the same folder. None of them is a network port, so nothing else on your network can reach them, and the folder's permissions keep other accounts on the PC out.
+Control (`ctl.sock`), QMP (`qmp.sock`), VNC (`vnc.sock`), guest agent (`agent.sock`), and userspace network (`net.sock`) all use local Unix domain sockets inside the user-only run folder — never TCP ports.
 
-## When something crashes
+## Crash recovery
 
-If a supervisor dies, the job object takes QEMU with it. The next `petri list`, `petri run` or `petri stop` looks for run folders whose supervisor is gone and deletes them, including the temporary disk. Only folders named like Petribox ids are ever touched.
+If a supervisor dies unexpectedly, the Windows job object terminates QEMU immediately. The next `petri list`, `petri run`, `petri stop`, or `Petribox.exe` poll detects unlocked stale run folders and sweeps them cleanly. Only valid 8-hex-digit Petribox run folders are ever touched.
 
-## The image
+## Base images
 
-An image is a QEMU disk file (qcow2), the kernel and its initial ramdisk, and a small `manifest.json` that records where it came from, its checksum, its size and its idle memory. The disk file is marked read-only once it is built. Sandboxes never write to it; their changes go to the temporary disk, which is deleted when they close.
+An image folder holds the read-only golden `disk.qcow2`, exported `vmlinuz` and `initrd.img`, `last-build.log`, and `manifest.json` (source URL, checksums, disk bytes, idle memory, and agent protocol version).

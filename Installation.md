@@ -2,29 +2,31 @@
 
 ## What your PC needs
 
-| | Needed |
+| Requirement | Details |
 |---|---|
-| System | Windows 11, 64-bit |
-| Processor | Hardware virtualization (Intel VT-x or AMD-V) turned on in the firmware settings |
-| Memory | 8 GB or more. A sandbox takes 4 GB by default, and you can give it less |
-| Disk | About 6 GB free: 1.2 GB for QEMU and 3.6 GB for the Ubuntu image and its download |
-| Network | For the first setup and for building an image. Starting a sandbox works offline |
+| **OS** | Windows 11, 64-bit |
+| **Processor** | Hardware virtualization (Intel VT-x or AMD-V / SVM) enabled in firmware settings |
+| **Memory** | 8 GB RAM or more (sandboxes use 4 GB by default, configurable down to 512 MB) |
+| **Disk** | About 6 GB free: ~1.2 GB (1207 MB) for QEMU and ~3.6 GB for the Ubuntu image and verified download |
+| **Network** | Needed only for initial setup and image builds. Starting sandboxes works offline |
 
-Petribox runs virtual machines with [QEMU](https://www.qemu.org) on top of the Windows hypervisor, through the Windows feature "Windows Hypervisor Platform". It does not need Hyper-V Manager, and it works next to WSL 2 and Windows Sandbox.
+Petribox runs virtual machines with [QEMU](https://www.qemu.org) on top of the Windows hypervisor via the built-in **Windows Hypervisor Platform** feature. It does not require Hyper-V Manager and works side by side with WSL 2 and Windows Sandbox.
 
-## 1. Get `petri`
+## 1. Download Petribox
 
-There are no prebuilt downloads yet; the first release will have them. Until then, build it from source. You need [Rust](https://rustup.rs) and Git:
+Download the zip from the [latest release](https://github.com/KuchiSofts/petribox/releases/latest) and unpack it anywhere. The zip contains three files — keep them in the same folder:
 
-```powershell
-git clone https://github.com/KuchiSofts/petribox
-cd petribox
-cargo build --release
-```
+- **`Petribox.exe`** — the desktop app
+- **`petri.exe`** — the command-line tool
+- **`petribox-agent`** — the small static helper installed into Linux guests
 
-The program is `target\release\petri.exe`. Copy it to a folder on your `PATH`, or run it from there. The Rust version is pinned in `rust-toolchain.toml`, and `rustup` installs it for you.
+Optionally add that folder to your `PATH` so you can run `petri` from any terminal.
 
-## 2. Run setup
+To compile from source instead, see [Building from source](Building-from-Source).
+
+## 2. Check your PC and install QEMU
+
+You can run setup in **`Petribox.exe`** (it checks your PC automatically and shows setup buttons when anything is missing) or from the terminal:
 
 ```powershell
 petri setup
@@ -32,16 +34,18 @@ petri setup
 
 <p align="center"><img src="images/setup.gif" width="760" alt="petri setup reports QEMU 11.1.0, the hypervisor platform on, and the PC ready"></p>
 
-Setup checks two things and fixes what it can:
+Setup checks two things and never downloads or changes anything without your confirmation:
 
-1. QEMU. If it is missing, setup offers to download QEMU 11.1.0 from its official Windows build (197 MB), checks the file against a SHA-512 sum built into Petribox, and installs it into Petribox's own folder. It runs the installer as you, without an administrator prompt.
-2. The Windows Hypervisor Platform feature. If it is off, setup offers to turn it on. That step asks for administrator rights once, and Windows needs a restart afterwards.
+1. **QEMU 11.1.0:** If missing, setup offers to download the official Windows build (**197 MB download, about 1.2 GB on disk**), verifies it against a SHA-512 checksum compiled into Petribox, and installs it inside Petribox's own folder without administrator privileges.
+2. **Windows Hypervisor Platform:** If this built-in Windows feature is turned off, setup offers to enable it so QEMU can run sandboxes at full speed. Windows prompts once for administrator permission and requires a restart afterward.
 
-Setup asks before it downloads or changes anything. `petri setup --yes` answers yes for you, and `petri setup --json` prints the result for scripts.
+Use `petri setup --yes` to accept prompts automatically, or `petri setup --json` for scripts.
 
-Already have QEMU 11.1 or newer installed? Petribox looks in `PETRIBOX_QEMU_DIR`, then in its own engines folder, then on your `PATH` (absolute folders only), then in `C:\Program Files\qemu`.
+Already have QEMU 11.1 or newer? Petribox searches in order: `PETRIBOX_QEMU_DIR`, its own `engines\` folder, absolute entries on `PATH`, and `C:\Program Files\qemu`.
 
 ## 3. Build the Ubuntu image
+
+In **`Petribox.exe`**, click **Download and set up** on the Ubuntu 26.04 card — or run:
 
 ```powershell
 petri image build ubuntu
@@ -49,17 +53,17 @@ petri image build ubuntu
 
 <p align="center"><img src="images/build.gif" width="760" alt="petri image build ubuntu runs through its stages and finishes with the image size"></p>
 
-This happens once and takes 5 to 15 minutes. Petribox:
+This runs once and takes 5 to 15 minutes. Petribox:
 
-1. Downloads the official Ubuntu 26.04 cloud image from cloud-images.ubuntu.com and checks it against Ubuntu's published SHA256SUMS.
-2. Boots it once to install a small GNOME desktop and remove what a test machine does not need: snap, crash reporting, automatic updates, update notifiers, the popularity contest, man pages and the SSH server, then 92 more packages in a second pass that is checked with a dry run first so it can never take the kernel or the desktop with it.
-3. Boots it a second time to check that the desktop comes up, measures its idle memory, and packs the disk.
-4. Saves the kernel next to the disk so sandboxes can start it directly.
+1. Downloads the official Ubuntu 26.04 cloud image from `cloud-images.ubuntu.com` and verifies Ubuntu's published `SHA256SUMS`.
+2. Boots it once to install a lean GNOME desktop and `petribox-agent`, and strips unnecessary server/background packages (snap, crash reporting, automatic updates, man pages, SSH server, and ~90 extra packages verified via a dry-run safeguard).
+3. Boots a second time to verify the desktop comes up, measure idle memory, and pack the disk.
+4. Exports the kernel and initrd beside the image for fast direct kernel boot.
 
-The result is about 2.1 GB on disk, and the desktop uses about 690 MB of memory at idle. `petri image list` shows both.
+The resulting image is about **2.1 GB** on disk and uses about **690 MB** RAM when idle (`petri image list` shows both).
 
-Next: [Quick start](Quick-Start).
+Next: [The Petribox app](Petribox-App) or [Quick start](Quick-Start).
 
-## Removing Petribox
+## Uninstalling Petribox
 
-Delete `%LOCALAPPDATA%\petribox` (or the folder `PETRIBOX_HOME` points to) and `petri.exe`. Nothing else is installed. If setup turned on the Windows Hypervisor Platform feature, you can turn it off again in "Turn Windows features on or off".
+Delete `%LOCALAPPDATA%\petribox` (or the folder `PETRIBOX_HOME` points to) and the folder where you unpacked `Petribox.exe`, `petri.exe`, and `petribox-agent`. Nothing else is installed on Windows.

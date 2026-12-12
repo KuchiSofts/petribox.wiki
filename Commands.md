@@ -1,79 +1,95 @@
 # Commands
 
-Every command takes `--json`. With it, the command prints exactly one JSON value and nothing else. Exit code 0 means success and 1 means failure; on failure the JSON is `{"error":{"code":"...","message":"..."}}`. The codes are listed in [Troubleshooting](Troubleshooting).
+Every `petri` command accepts `--json`. With `--json`, the command prints exactly one JSON value and nothing else. Exit code `0` means success and `1` means failure; on failure the JSON is `{"error":{"code":"...","message":"..."}}`. See [Troubleshooting](Troubleshooting) for every error code.
 
-## petri setup
+## `petri setup`
 
 Checks that this PC can run sandboxes and installs what is missing.
 
 | Option | Meaning |
 |---|---|
-| `--yes` | Install what is missing without asking first |
+| `--yes` | Install QEMU / enable Windows Hypervisor Platform without prompting |
 | `--json` | Print the result as JSON |
 
-See [Installation](Installation#2-run-setup) for what it checks.
+See [Installation](Installation#2-check-your-pc-and-install-qemu) for details.
 
-## petri image build &lt;os&gt;
+## `petri image build <os>`
 
-Downloads a system and prepares it. Takes 5 to 15 minutes, once per system. Today `ubuntu` is the only system. An image that is already built is never overwritten; remove it first.
-
-## petri image list
-
-Shows the built images, their size on disk, the memory the desktop uses at idle, and when each was built.
-
-## petri image remove &lt;os&gt;
-
-Deletes an image and its download. It refuses while a sandbox of that system is running or a build is in progress.
-
-## petri run &lt;os or config file&gt;
-
-Starts a sandbox from a system name such as `ubuntu`, or from a [config file](Config-Files).
-
-| Option | Meaning | Default |
-|---|---|---|
-| `--cpus <n>` | CPUs the guest gets | 4 |
-| `--memory <size>` | Guest memory, such as `2G` or `2048M`, at least 512M | 4G |
-| `--display <WxH>` | Screen size, from 640x480 to 7680x4320 | 1920x1080 |
-| `--cpu-name <text>` | The CPU name the guest sees, up to 47 plain ASCII characters | the host's |
-| `--no-net` | Give the guest no network at all | network on |
-| `--headless` | Open no window | a window |
-| `--detach` | Return once the desktop is on screen and leave the sandbox running | wait until it closes |
-| `--json` | Print JSON | text |
-
-Without `--detach`, `petri run` stays in the foreground until the sandbox closes. Closing the window, pressing Ctrl+C or closing the terminal all end the sandbox and delete its disk.
-
-With `--detach`, the command waits until the guest reports that its desktop is drawn, prints the sandbox id and returns. If the guest does not report within 180 seconds, the sandbox keeps running and the command exits with 1, so you can look at it with `petri screenshot`.
-
-## petri list
-
-Shows the running sandboxes: id, system, state, uptime, and the name of the kept disk if there is one. It also cleans up what crashed sandboxes left behind.
-
-The states are `starting`, `ready`, `unresponsive` (the guest has not reported yet) and `closing`.
-
-## petri stop &lt;id&gt;
-
-Closes one sandbox and waits until its files are gone.
+Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image (5 to 15 minutes, once per system). Today `ubuntu` is available. Existing images are never overwritten; remove first to rebuild.
 
 | Option | Meaning |
 |---|---|
-| `--all` | Close every running sandbox |
-| `--force` | Do not wait for a guest that keeps its data to shut down |
+| `-q`, `--quiet` | Suppress build progress output on stderr |
+| `--json` | Print the manifest and any budget warnings as JSON |
 
-A throwaway sandbox is switched off at once, since its disk is deleted anyway. A sandbox that keeps its data is asked to shut down cleanly first, for up to 90 seconds.
+## `petri image list`
 
-## petri screenshot &lt;id&gt; &lt;file.png&gt;
+Lists built images with release, disk size, idle memory, and build timestamp.
 
-Saves a picture of the sandbox's screen as PNG, also for headless sandboxes.
+## `petri image remove <os>`
 
-## petri reset &lt;name&gt;
+Deletes an image and its cached download. Refuses while a sandbox of that system is running, a kept sandbox uses it, or a build is in progress.
 
-Deletes the disk of a sandbox that keeps its data, so its next start is clean again. It refuses while that sandbox is running.
+## `petri run <os or config.toml>`
+
+Starts a sandbox from a system name (such as `ubuntu`) or a [config file](Config-Files).
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--cpus <n>` | CPUs the guest gets | `4` |
+| `--memory <size>` | Guest memory (`2G`, `2048M`, minimum `512M`) | `4G` |
+| `--display <WxH>` | Screen size (`640x480` to `7680x4320`) | `1920x1080` |
+| `--cpu-name <text>` | Guest-visible CPU name (up to 47 printable ASCII chars) | Host CPU name |
+| `--net <mode>` | `internet`, `none`, or `host` (see [Security model](Security-Model)) | `internet` |
+| `--no-net` | Shorthand for `--net none` | — |
+| `--headless` | Open no window | Opens `Petribox.exe` when present |
+| `--detach` | Return once the desktop is ready and leave the sandbox running | Wait until closed |
+| `--json` | Print JSON | Plain text |
+
+Without `--detach`, `petri run` stays attached until the sandbox closes. Closing the window, pressing Ctrl+C, or closing the terminal ends the sandbox and deletes its temporary disk.
+
+With `--detach`, `petri run` waits up to 180 seconds for the desktop ready report, prints the sandbox ID (and guest facts), and exits `0`.
+
+## `petri list`
+
+Lists running sandboxes (`ID`, `OS`, `STATE`, `UPTIME`, `KEPT`) and cleans up any folders left by crashed sandboxes. States are `starting`, `ready`, `unresponsive`, and `closing`.
+
+## `petri stop <id>`
+
+Stops a running sandbox and waits until its files are cleaned up.
+
+| Option | Meaning |
+|---|---|
+| `--all` | Stop every running sandbox |
+| `--force` | Stop immediately without waiting for a saved sandbox's graceful shutdown (also cuts an in-progress shutdown short) |
+
+Throwaway sandboxes stop immediately. Saved sandboxes are asked to shut down cleanly for up to 90 seconds unless `--force` is given.
+
+## `petri copy <id> <paths...>`
+
+Copies one or more host files or folders one-way onto the guest's Desktop (`~/Desktop`). Every file is written to a temporary staging file and renamed only after its SHA-256 matches. Symlinks inside folders are skipped and reported.
+
+## `petri screenshot <id> <file.png>`
+
+Saves the guest's screen as a PNG file. Works for both windowed and headless sandboxes.
+
+## `petri reset <name>`
+
+Deletes the disk of a saved sandbox so its next run starts clean. Refuses while that sandbox is running.
+
+## `Petribox.exe` commands
+
+```powershell
+Petribox.exe                                    # open the home screen
+Petribox.exe run ubuntu [--cpus ...] [--keep name]  # start a sandbox window
+Petribox.exe view <id>                          # attach a window to a running sandbox
+```
 
 ## Environment variables
 
 | Variable | Meaning |
 |---|---|
-| `PETRIBOX_HOME` | The data folder. Default: `%LOCALAPPDATA%\petribox` |
-| `PETRIBOX_QEMU_DIR` | A folder with `qemu-system-x86_64.exe` to use instead of the one setup installed |
-| `PETRIBOX_ACCEL` | QEMU's accelerator. Default `whpx`. `tcg` emulates the CPU in software: much slower, but it works without the Windows Hypervisor Platform |
-| `PETRIBOX_CPU_BASE` | The CPU model the guest's CPU is built from. Default `host`. Use `max` together with `PETRIBOX_ACCEL=tcg` |
+| `PETRIBOX_HOME` | Data folder location. Default: `%LOCALAPPDATA%\petribox` |
+| `PETRIBOX_QEMU_DIR` | Folder containing `qemu-system-x86_64.exe` to use instead of the installed engine |
+| `PETRIBOX_ACCEL` | QEMU accelerator (default `whpx`; `tcg` runs in software without WHPX, much slower) |
+| `PETRIBOX_CPU_BASE` | Base QEMU CPU model (default `host`; use `max` with `PETRIBOX_ACCEL=tcg`) |
