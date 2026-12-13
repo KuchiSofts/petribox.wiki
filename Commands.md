@@ -1,6 +1,6 @@
 # Commands
 
-Every `petri` command accepts `--json`. With `--json`, the command prints exactly one JSON value and nothing else. Exit code `0` means success and `1` means failure; on failure the JSON is `{"error":{"code":"...","message":"..."}}`. See [Troubleshooting](Troubleshooting) for every error code.
+Every `petri` command accepts `--json`. With `--json`, the command prints JSON output and exits `0` on success or `1` on failure with `{"error":{"code":"...","message":"..."}}`. See [Troubleshooting](Troubleshooting) for every error code.
 
 ## `petri setup`
 
@@ -15,11 +15,12 @@ See [Installation](Installation#2-check-your-pc-and-install-qemu) for details.
 
 ## `petri image build <os>`
 
-Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image (5 to 15 minutes, once per system). Today `ubuntu` is available. Existing images are never overwritten; remove first to rebuild.
+Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image. Today `ubuntu` (5 to 15 minutes) and `windows11` (about an hour including the 9 GB download; see [Windows 11](Windows-11)) are available. Existing images are never overwritten; remove first to rebuild.
 
 | Option | Meaning |
 |---|---|
 | `-q`, `--quiet` | Suppress build progress output on stderr |
+| `--accept-license` | Accept Microsoft's Windows 11 Enterprise Evaluation license terms without prompting (required for `--json` or non-interactive runs) |
 | `--json` | Print the manifest and any budget warnings as JSON |
 
 ## `petri image list`
@@ -28,11 +29,11 @@ Lists built images with release, disk size, idle memory, and build timestamp.
 
 ## `petri image remove <os>`
 
-Deletes an image and its cached download. Refuses while a sandbox of that system is running, a kept sandbox uses it, or a build is in progress.
+Deletes an image and its cached download (`ubuntu` or `windows11`). Refuses while a sandbox of that system is running, a kept sandbox uses it, or a build is in progress.
 
 ## `petri run <os or config.toml>`
 
-Starts a sandbox from a system name (such as `ubuntu`) or a [config file](Config-Files).
+Starts a sandbox from a system name (`ubuntu` or `windows11`) or a [config file](Config-Files).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -41,14 +42,14 @@ Starts a sandbox from a system name (such as `ubuntu`) or a [config file](Config
 | `--display <WxH>` | Screen size (`640x480` to `7680x4320`) | `1920x1080` |
 | `--cpu-name <text>` | Guest-visible CPU name (up to 47 printable ASCII chars) | Host CPU name |
 | `--net <mode>` | `internet`, `none`, or `host` (see [Security model](Security-Model)) | `internet` |
-| `--no-net` | Shorthand for `--net none` | — |
+| `--no-net` | Shorthand for `--net none` | |
 | `--headless` | Open no window | Opens `Petribox.exe` when present |
 | `--detach` | Return once the desktop is ready and leave the sandbox running | Wait until closed |
 | `--json` | Print JSON | Plain text |
 
 Without `--detach`, `petri run` stays attached until the sandbox closes. Closing the window, pressing Ctrl+C, or closing the terminal ends the sandbox and deletes its temporary disk.
 
-With `--detach`, `petri run` waits up to 180 seconds for the desktop ready report, prints the sandbox ID (and guest facts), and exits `0`.
+With `--detach`, `petri run` waits up to 180 seconds for the desktop ready report, prints the sandbox ID and guest facts, and exits `0`.
 
 ## `petri list`
 
@@ -61,13 +62,47 @@ Stops a running sandbox and waits until its files are cleaned up.
 | Option | Meaning |
 |---|---|
 | `--all` | Stop every running sandbox |
-| `--force` | Stop immediately without waiting for a saved sandbox's graceful shutdown (also cuts an in-progress shutdown short) |
+| `--force` | Stop immediately without waiting for a saved sandbox's graceful shutdown |
 
 Throwaway sandboxes stop immediately. Saved sandboxes are asked to shut down cleanly for up to 90 seconds unless `--force` is given.
 
 ## `petri copy <id> <paths...>`
 
-Copies one or more host files or folders one-way onto the guest's Desktop (`~/Desktop`). Every file is written to a temporary staging file and renamed only after its SHA-256 matches. Symlinks inside folders are skipped and reported.
+Copies one or more host files or folders one-way onto the guest's Desktop (`~/Desktop` on Ubuntu, `%USERPROFILE%\Desktop` on Windows 11). Every file is written to a temporary staging file and renamed only after its SHA-256 matches. Symlinks and junctions inside folders are skipped and listed.
+
+## `petri exec <id> -- <program> [args...]`
+
+Runs a program inside the guest as `tester` (elevated on Windows 11), streams sanitized stdout and stderr back to your terminal, and exits with the program's exit code. Terminal control codes and bidi overrides are stripped before printing.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--cwd <path>` | Working directory relative to the guest user's home (e.g. `Desktop`) | Guest home |
+| `--timeout <seconds>` | End the program and its process tree after this many seconds | `600` |
+| `--max-output <size>` | Stop capturing output past this limit (e.g. `16M`) | `16M` |
+| `--json` | Emit JSON lines (`started`, `output`, `exited`) including the guest PID | Plain text |
+
+Exit codes reserved by `petri exec`: `124` (time limit exceeded), `125` (`petri` error), `128+n` (terminated by signal `n`), and `130` (cancelled with Ctrl+C).
+
+## `petri watch <id> <pid>`
+
+Polls a guest process's CPU usage and resident memory until the process exits or `--for` elapses.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--every <seconds>` | Sampling interval in seconds | `1` |
+| `--for <seconds>` | Stop watching after this many seconds | Until process exits |
+| `--json` | Emit one JSON sample per tick | Plain text table |
+
+## `petri copy-out <id> <guest path> <new folder>`
+
+Copies a file or folder from inside the guest user's home (such as `Desktop/report`) into a brand-new folder on your PC that does not exist yet.
+
+| Option | Meaning | Default |
+|---|---|---|
+| `--max <size>` | Maximum total bytes allowed (e.g. `500M`, `2G`) | `1G` |
+| `--json` | Print the landed summary (`files`, `dirs`, `bytes`, `renamed`) as JSON | Plain text |
+
+Links and junctions inside the guest are never followed, every file's SHA-256 is verified, every landed file receives Windows' Mark-of-the-Web, and files Windows Explorer opens or runs automatically (`.lnk`, `.url`, `.scf`, `.library-ms`, `.searchconnector-ms`, `desktop.ini`) have `.txt` appended. If a transfer fails or is cancelled, the staging folder is removed and nothing is kept.
 
 ## `petri screenshot <id> <file.png>`
 
