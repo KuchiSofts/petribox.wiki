@@ -9,11 +9,11 @@ Petribox does not host, bundle, or redistribute operating system images, ISO fil
 | System | Status | Source | Notes |
 |---|---|---|---|
 | Ubuntu 26.04 desktop | Works | Official cloud image from `cloud-images.ubuntu.com` | Checked against Ubuntu's `SHA256SUMS` over HTTPS |
-| Windows 11 | Works (test use) | Microsoft's official 90-day Enterprise Evaluation ISO | Checked against Microsoft's KB5130867 SHA-256; one running sandbox at a time. See [Windows 11](Windows-11). Your own ISO is planned |
+| Windows 11 | Works (test use) | Microsoft's official 90-day Enterprise Evaluation ISO | Checked against Microsoft's KB5130867 SHA-256; one running sandbox at a time. See [Windows 11](Windows-11) |
+| Your own image (`custom`) | Works | Any installer `.iso` you provide | Install it by hand in the Petribox window with no trimming and reuse it for throwaway or saved sandboxes. See [Custom ISO](Own-ISO) |
 | Windows XP | Planned | Your own installation media and license | Microsoft offers no download, so Petribox cannot fetch it |
 | Android | Planned | Official open-source builds | |
 | macOS | Planned, on Mac hosts only | Apple's own installer | Apple's license allows macOS virtual machines only on Apple hardware |
-| Your own image | Planned | Any installer ISO you provide | Install it once, set it up your way, and make it the default without Petribox trimming |
 
 ## How an image is made
 

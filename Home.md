@@ -10,14 +10,15 @@ This wiki is the full user and developer guide. The [README](https://github.com/
 
 ## Getting started
 
-1. [Installation](Installation): system requirements, release zip, QEMU and hypervisor setup, and building your first image.
+1. [Installation](Installation): system requirements, release zip, QEMU and hypervisor setup, building your first image, and updating with `petri update`.
 2. [The Petribox app](Petribox-App): desktop guide for `Petribox.exe` (system cards, hardware, network, storage, copy-in, and live telemetry).
 3. [Quick start](Quick-Start): starting throwaway, background, and Windows 11 sandboxes.
-4. [Commands](Commands): complete `petri` CLI reference including `exec`, `watch`, and `copy-out`.
+4. [Commands](Commands): complete `petri` CLI reference including `exec`, `watch`, `copy-out`, and `update`.
 
 ## Guides
 
 - [Windows 11](Windows-11): building and running Windows 11 evaluation sandboxes for testing.
+- [Custom ISO](Own-ISO): installing and running your own Linux or other OS image from an installer ISO.
 - [Custom hardware](Custom-Hardware): CPU count, memory, screen size, and custom guest CPU name.
 - [Config files](Config-Files): TOML sandbox definitions and persistent saved sandboxes.
 - [Automation and JSON](Automation-and-JSON): driving Petribox from scripts, CI pipelines, and AI coding agents.

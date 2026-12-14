@@ -24,6 +24,7 @@ With `--json`, errors use `{"error":{"code":"...","message":"..."}}`:
 | `no_space` | Not enough free disk space in the guest | Free space inside the guest or start a fresh sandbox |
 | `cancelled` | Operation was cancelled by the user | Safe to retry; temporary files were cleaned up |
 | `agent_missing` | Sandbox image was built before the guest agent existed | Rebuild the image (`petri image remove <os>` then `petri image build <os>`) |
+| `no_agent` | System has no Petribox guest agent (for example `custom` ISO images) | Use the sandbox screen, `petri screenshot`, or `petri stop` instead of `copy`, `exec`, or `watch` |
 | `old_agent` | Guest agent in the image is too old for `exec`, `watch`, or `copy-out` | Rebuild the image to pick up the newer guest agent |
 | `cannot_start` | `petri exec` could not start the requested program in the guest | Check the program name, path, and working directory |
 | `copy_out` | `petri copy-out` refused the destination, exceeded `--max`, or failed transfer | Pick a brand-new destination folder or increase `--max`; nothing was kept |

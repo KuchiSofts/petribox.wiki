@@ -2,7 +2,7 @@
 
 ## How is this different from Windows Sandbox?
 
-Windows Sandbox gives you a throwaway copy of Windows with fixed defaults. Petribox gives you a native app and scriptable CLI for Ubuntu 26.04 and Windows 11 (evaluation, for testing) with throwaway or saved disks, custom CPUs, RAM, screen size, guest CPU name, command execution, process monitoring, safe copy-out, and an `internet`-only default network that blocks your PC and LAN. Windows XP, Android, and custom ISOs are on the roadmap.
+Windows Sandbox gives you a throwaway copy of Windows with fixed defaults. Petribox gives you a native app and scriptable CLI for Ubuntu 26.04, Windows 11 (evaluation, for testing), and your own OS from an installer ISO, with throwaway or saved disks, custom CPUs, RAM, screen size, guest CPU name, command execution, process monitoring, safe copy-out, and an `internet`-only default network that blocks your PC and LAN. Windows XP and Android are on the roadmap.
 
 ## Does closing a sandbox really delete everything?
 
@@ -26,7 +26,7 @@ Redistributing Windows, macOS, or Linux ISOs would violate licenses and bloat re
 
 ## How fast does a sandbox start?
 
-On a desktop PC (Ryzen 9 7950X), median cold start is 16.1 s windowed (about 14 s headless) to a ready Ubuntu desktop, and about 30 s to a ready Windows 11 desktop.
+On a desktop PC (Ryzen 9 7950X), median cold start is 10.2 s windowed to a ready Ubuntu desktop (booting the kernel without a ramdisk), and about 30 s to a ready Windows 11 desktop.
 
 ## How much CPU and RAM does the app itself use?
 
@@ -38,7 +38,7 @@ Yes. Once setup and the image build finish, starting and using sandboxes needs n
 
 ## Does Petribox collect telemetry?
 
-No telemetry, no analytics, no accounts. `petri` only goes online during `petri setup` and `petri image build`. `Petribox.exe` optionally checks GitHub's latest release tag at most once per day (sending only `Petribox/<version>`), which you can disable in Settings or `settings.toml`.
+No telemetry, no analytics, no accounts. `petri` only goes online during `petri setup`, `petri image build`, and `petri update`. `Petribox.exe` optionally checks GitHub's latest release tag at most once per day (sending only `Petribox/<version>`), which you can disable in Settings or `settings.toml`.
 
 ## Which hosts are supported?
 

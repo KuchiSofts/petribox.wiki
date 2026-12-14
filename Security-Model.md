@@ -39,7 +39,7 @@ Copy-out only runs when you explicitly request a guest path from the host. To pr
 - Every value received from the guest agent (CPU name, copied item names, command output, frame headers, paths) is validated and length-bounded before use. Terminal control codes and bidi overrides are stripped via `petribox_core::text::for_terminal` so a guest cannot inject escape sequences (such as OSC 52 clipboard writes) into your host terminal.
 - On Windows 11, the guest agent runs elevated inside the guest so it can open the virtio serial device. Because the agent only answers host requests over virtio-serial and has no host access, elevation inside the guest exposes nothing on your PC.
 - Guest VNC updates are decoded in safe Rust with strict screen-size and rectangle-bounds checks; server clipboard and bell messages are ignored.
-- Release update checks build the release page URL from a validated `v?x.y.z` version tag and ignore network-supplied URLs.
+- Release update checks build the release page URL from a validated `v?x.y.z` version tag and ignore network-supplied URLs. `petri update` downloads only the release `SHA256SUMS` and the four Petribox executables from `KuchiSofts/petribox`, checks every SHA-256 digest, verifies GitHub build attestations via `gh` (resolved only from absolute `PATH` entries so a file in the current directory cannot spoof `gh`), holds an update lock, and rolls back if any rename fails.
 
 ## Guarding Petribox's own files
 

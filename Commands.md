@@ -15,12 +15,17 @@ See [Installation](Installation#2-check-your-pc-and-install-qemu) for details.
 
 ## `petri image build <os>`
 
-Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image. Today `ubuntu` (5 to 15 minutes) and `windows11` (about an hour including the 9 GB download; see [Windows 11](Windows-11)) are available. Existing images are never overwritten; remove first to rebuild.
+Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image (`ubuntu` takes 5 to 15 minutes; `windows11` takes about an hour including the 9 GB download, see [Windows 11](Windows-11)), or installs your own ISO (`custom`, see [Custom ISO](Own-ISO)). Existing images are never overwritten; remove first to rebuild.
 
 | Option | Meaning |
 |---|---|
 | `-q`, `--quiet` | Suppress build progress output on stderr |
 | `--accept-license` | Accept Microsoft's Windows 11 Enterprise Evaluation license terms without prompting (required for `--json` or non-interactive runs) |
+| `--iso <file>` | Installer `.iso` file for `custom` builds (attached as a read-only CD) |
+| `--kind <windows\|other>` | Guest profile for `custom` builds (default `other`) |
+| `--firmware <uefi\|bios>` | Firmware for `custom` builds (default `uefi`) |
+| `--disk <size>` | Virtual disk size for `custom` builds (`512M` to `4096G`, default `64G`) |
+| `--net <internet\|none\|host>` | Network mode during a `custom` install (default `internet`) |
 | `--json` | Print the manifest and any budget warnings as JSON |
 
 ## `petri image list`
@@ -29,11 +34,11 @@ Lists built images with release, disk size, idle memory, and build timestamp.
 
 ## `petri image remove <os>`
 
-Deletes an image and its cached download (`ubuntu` or `windows11`). Refuses while a sandbox of that system is running, a kept sandbox uses it, or a build is in progress.
+Deletes an image and its cached download (`ubuntu`, `windows11`, or `custom`). Refuses while a sandbox of that system is running, a kept sandbox uses it, or a build is in progress.
 
-## `petri run <os or config.toml>`
+## `petri run [os or config.toml]`
 
-Starts a sandbox from a system name (`ubuntu` or `windows11`) or a [config file](Config-Files).
+Starts a sandbox from a system name (`ubuntu`, `windows11`, or `custom`), a [config file](Config-Files), or the `default_system` from `settings.toml` when omitted (defaulting to `ubuntu`).
 
 | Option | Meaning | Default |
 |---|---|---|
@@ -111,6 +116,19 @@ Saves the guest's screen as a PNG file. Works for both windowed and headless san
 ## `petri reset <name>`
 
 Deletes the disk of a saved sandbox so its next run starts clean. Refuses while that sandbox is running.
+
+## `petri update`
+
+Checks for a newer Petribox release and replaces the four programs (`Petribox.exe`, `petri.exe`, `petribox-agent`, `petribox-agent.exe`) after checking `SHA256SUMS` and verifying GitHub build attestations with the [GitHub CLI](https://cli.github.com/) (`gh`).
+
+| Option | Meaning |
+|---|---|
+| `--check` | Check whether a newer release is available without downloading or modifying anything |
+| `--yes` | Install without asking for confirmation (required with `--json` when installing) |
+| `--no-attestation` | Skip `gh attestation verify` and check only `SHA256SUMS` (use only when `gh` cannot be installed) |
+| `--json` | Print `{"current","latest","updated","attestation"}` or an error object |
+
+Running sandboxes keep running during an update. Close and reopen `Petribox.exe` afterward to run the updated app. Refuses to overwrite builds inside a Cargo `target` directory.
 
 ## `Petribox.exe` commands
 

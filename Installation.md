@@ -62,9 +62,20 @@ For Windows 11 (90-day Enterprise Evaluation, for testing), run:
 petri image build windows11
 ```
 
-See [Windows 11](Windows-11) for the evaluation license terms, download size (9 GB), and build steps.
+See [Windows 11](Windows-11) for the evaluation license terms, download size (9 GB), and build steps. To install your own OS from an `.iso` file instead, see [Custom ISO](Own-ISO).
 
 Next: [The Petribox app](Petribox-App) or [Quick start](Quick-Start).
+
+## Updating Petribox
+
+To check for or install a newer release of Petribox:
+
+```powershell
+petri update --check
+petri update
+```
+
+`petri update` downloads the four release programs over HTTPS, checks them against `SHA256SUMS`, verifies their GitHub build attestations with the [GitHub CLI](https://cli.github.com/) (`gh`), and swaps them atomically with rollback on failure. Close and reopen `Petribox.exe` after an update; running sandboxes keep running.
 
 ## Uninstalling Petribox
 
