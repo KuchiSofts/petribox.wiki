@@ -15,14 +15,17 @@ See [Installation](Installation#2-check-your-pc-and-install-qemu) for details.
 
 ## `petri image build <os>`
 
-Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image (`ubuntu` takes 5 to 15 minutes; `windows11` takes about an hour including the 9 GB download, see [Windows 11](Windows-11)), or installs your own ISO (`custom`, see [Custom ISO](Own-ISO)). Existing images are never overwritten; remove first to rebuild.
+Downloads an OS from its official publisher, verifies its checksums, and builds a trimmed base image (`ubuntu` takes 5 to 15 minutes; `windows11` takes about an hour including the 9 GB download, see [Windows 11](Windows-11)), or installs your own ISO (`custom`, see [Your own ISO](Own-ISO)). Existing images are never overwritten; remove first to rebuild.
 
 | Option | Meaning |
 |---|---|
 | `-q`, `--quiet` | Suppress build progress output on stderr |
 | `--accept-license` | Accept Microsoft's Windows 11 Enterprise Evaluation license terms without prompting (required for `--json` or non-interactive runs) |
 | `--iso <file>` | Installer `.iso` file for `custom` builds (attached as a read-only CD) |
-| `--kind <windows\|other>` | Guest profile for `custom` builds (default `other`) |
+| `--kind <windows\|windows-7\|windows-xp\|other>` | Guest profile for `custom` builds (default `other`). `windows-7` and `windows-xp` get an old PC with BIOS |
+| `--trim <standard\|super>` | Install your own Windows 10 or 11 with no clicks and trim it (needs `--kind windows`). Your product key, if any, is read from `PETRIBOX_PRODUCT_KEY` |
+| `--edition <pro\|education\|enterprise\|first>` | Edition to install with `--trim` when you give no key (default `pro`) |
+| `--language <tag>` | The ISO's language with `--trim`, such as `de-DE` (default `en-US`) |
 | `--firmware <uefi\|bios>` | Firmware for `custom` builds (default `uefi`) |
 | `--disk <size>` | Virtual disk size for `custom` builds (`512M` to `4096G`, default `64G`) |
 | `--net <internet\|none\|host>` | Network mode during a `custom` install (default `internet`) |

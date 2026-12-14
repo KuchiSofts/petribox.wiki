@@ -62,7 +62,7 @@ For Windows 11 (90-day Enterprise Evaluation, for testing), run:
 petri image build windows11
 ```
 
-See [Windows 11](Windows-11) for the evaluation license terms, download size (9 GB), and build steps. To install your own OS from an `.iso` file instead, see [Custom ISO](Own-ISO).
+See [Windows 11](Windows-11) for the evaluation license terms, download size (9 GB), and build steps. To install your own OS from an `.iso` file instead, see [Your own ISO](Own-ISO).
 
 Next: [The Petribox app](Petribox-App) or [Quick start](Quick-Start).
 

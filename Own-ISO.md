@@ -1,69 +1,159 @@
 # Your own system from an ISO
 
-`petri image build custom --iso <file>` installs an operating system from an installer ISO you already have, such as a Linux distribution or your own Windows installation media. You install it by hand in the Petribox window, the same way you would on a new PC. When you shut the system down from inside, Petribox keeps the disk as the `custom` image. Every sandbox started from it begins from that state and is thrown away when it closes, just like any other sandbox.
+`petri image build custom --iso <file>` installs a system from an installer ISO you already have, such as a Linux distribution or your own Windows media. You install it by hand in the Petribox window, the same way you would on a new PC. When you shut the system down from inside, Petribox keeps the disk as the `custom` image. Every sandbox started from it begins from that state and is thrown away when it closes, like any other sandbox.
 
-Petribox changes nothing inside the installed system: no trimming, no agent, and no settings changes.
+Petribox changes nothing in the installed system: no debloat, no agent, no settings. The one exception is Windows 10 or 11 with `--trim`, below, which Petribox installs and trims for you.
 
-## Building the image
+## Build it
 
-```powershell
+```
 petri image build custom --iso D:\isos\alpine-3.21.iso
 ```
 
 | Option | Default | What it does |
 |---|---|---|
-| `--iso <file>` | required | Installer image. Only a file whose name ends in `.iso` is accepted. Attached as a read-only CD. |
-| `--kind windows\|other` | `other` | `windows` applies the CPU setup Windows needs under WHPX, puts the disk on a controller Windows setup sees without extra drivers, and starts a new QEMU process for each restart during setup. |
-| `--firmware uefi\|bios` | `uefi` | Use `bios` for older systems that cannot start under UEFI. |
-| `--disk <size>` | `64G` | Size of the new virtual disk, from `512M` to `4096G`. The file grows only as the system writes to it. |
-| `--net internet\|none\|host` | `internet` | Network mode during installation. `internet` reaches the public internet without exposing your PC or local network. |
+| `--iso <file>` | (needed) | The installer. Only a file whose name ends in `.iso` is taken. It is attached as a read-only CD. |
+| `--kind windows\|windows-7\|windows-xp\|other` | `other` | `windows` gives the CPU setup Windows needs under WHPX, puts the disk on a controller Windows setup can see without extra drivers, and starts a new QEMU for each restart during setup. Not ready yet; see below. `windows-7` and `windows-xp` are for Windows 7 and for Windows XP or older; see below. |
+| `--firmware uefi\|bios` | `uefi` | Use `bios` for older systems that cannot start under UEFI. `windows-7` and `windows-xp` always use `bios`. |
+| `--disk <size>` | `64G` | The size of the new disk, from `512M` to `4096G`. The file grows only as the system writes to it. |
+| `--net internet\|none\|host` | `internet` | The network during the install. `internet` reaches the internet but not your PC or your local network. |
 
-The build requires `Petribox.exe` next to `petri.exe` so the installer can be shown in a window.
+The build needs the Petribox app next to `petri.exe`, because the installer is shown in its window.
 
-What happens during the build:
+What happens:
 
-1. Petribox checks the ISO and computes its SHA-256 checksum.
-2. An empty virtual disk is created and the installer opens in a Petribox window.
-3. You install the system normally. For `--kind other`, the virtual disk is tried before the CD on restart, so the installed system boots once written.
-4. When the system is configured the way you want, shut it down from inside the guest.
-5. Petribox seals the disk (and any UEFI variables written by the installer) as the read-only `custom` image.
+1. Petribox checks the ISO and works out its SHA-256.
+2. An empty disk is made and the installer starts in a window.
+3. You install the system. A restart during setup is fine for `--kind other`: the disk is tried before the CD, so the installed system starts once it is there.
+4. When the system is set up the way you want, shut it down from inside (the system's own shut down or power off).
+5. Petribox packs the disk into the image, with the UEFI settings the installer wrote, and says `Kept your own system`.
 
-Closing the window, pressing Ctrl+C, or running `petri stop` cancels the install and keeps nothing. A Windows install that restarts more than 20 times is stopped and discarded.
+Closing the window, pressing Ctrl+C or running `petri stop` cancels the install. A cancelled or failed install keeps nothing. A Windows install that restarts more than 20 times is stopped and keeps nothing either.
 
 There is one `custom` image at a time. To replace it, run `petri image remove custom` and build again.
 
-## Windows media
+## Trim your Windows 10 or 11
 
-Windows 11 setup checks for a TPM and Secure Boot, which the custom ISO machine does not provide, so standard Windows 11 setup stops with "This PC can't run Windows 11". For Windows 11, use `petri image build windows11` instead (see [Windows 11](Windows-11)).
+<p align="center"><img src="images/windows-trim.gif" width="760" alt="Windows 11 setup runs from an ISO with no clicks, signs in once, gets trimmed and shuts down in about 10 minutes"></p>
+<p align="center"><sub>A real run, one frame every 15 seconds. The Windows 11 evaluation ISO stands in for your own media.</sub></p>
 
-## Running a custom sandbox
+With `--trim`, Petribox installs your own Windows 10 or 11 ISO (x64) by itself, with no clicks, and trims it the way it trims the Windows 11 image. The test run took about 10 minutes on a desktop PC; allow up to an hour on a slower one. In the app: "Install from ISO...", "Windows 8 or later", then Super or Standard under Trim.
 
-```powershell
+<p align="center"><img src="images/app-trim.png" width="640" alt="The Install your own system dialog with Trim set to Super"></p>
+
+```
+petri image build custom --iso D:\isos\win11.iso --kind windows --trim super
+```
+
+| Option | Default | What it does |
+|---|---|---|
+| `--trim standard\|super` | (off) | `standard` removes the store apps a sandbox does not need and turns off web search, OneDrive, consumer features and Windows Update. `super` also turns off telemetry services and tasks, Copilot, Recall, Widgets, Game DVR, the advertising ID, activity history, error reporting and location, turns off hibernation, removes Paint and Photos, and cleans up the component store. |
+| `--edition pro\|education\|enterprise\|first` | `pro` | The edition to install when you give no product key. `first` is the ISO's first edition, for media that has only one. |
+| `--language <tag>` | `en-US` | The ISO's language, such as `de-DE`. Setup stops if it does not match the ISO. |
+
+Defender's real-time protection stays on at both levels.
+
+Your product key, if you want to use one, is read from the `PETRIBOX_PRODUCT_KEY` environment variable, so it is not in the process list or your shell history. It picks the edition. It is written only to the setup stick, which is deleted when the build ends or before the next build if Petribox was killed. The trim deletes Windows setup's own copy of the answer file and runs `slmgr /cpky` and deletes the `BackupProductKeyDefault` value, which clears the key from the registry, where any program in the sandbox could read it; activation still works. It is never in the image's manifest or a log.
+
+Without a key, Petribox uses the KMS client setup key Microsoft publishes for the edition you chose ([KMS client activation and product keys](https://learn.microsoft.com/windows-server/get-started/kms-client-activation-keys)). It installs Windows without activating it. Activate it with your own license. Windows Home has no such key, so it needs your own.
+
+If setup writes nothing to the disk in its first 10 minutes, the build stops: setup is then showing an error or a question nobody can answer, usually because the edition, key or language does not match the ISO. LTSC, Server and single-edition media need your key or `--edition first`.
+
+Windows installs with no network, so setup cannot ask for a Microsoft account. The sandbox gets the Petribox agent, so copying files in and out and running programs work as in the Windows 11 image. Linux, Windows 7, Vista and XP media are not trimmed: their installers differ too much for one script.
+
+Tested with the Windows 11 Enterprise evaluation ISO standing in for your own media (`--edition first`). Not yet tested with Home, Pro or Education media.
+
+## Windows media by hand
+
+`--kind windows` without `--trim` is not ready for use yet:
+
+- Each restart during Windows setup starts a new QEMU. The Petribox window reconnects to it since [#44](https://github.com/KuchiSofts/petribox/pull/44), but a whole Windows setup by hand has not been tested through those restarts yet.
+- Windows 11 setup checks for a TPM and Secure Boot, which this virtual machine does not have, and stops with "This PC can't run Windows 11". For Windows 11, use `petri image build windows11` (see [windows11.md](Windows-11)).
+
+## Windows 7 media
+
+`--kind windows-7` (in the app: "Windows 7 or Vista", which suits Vista too) uses the same old PC as Windows XP below, with an Intel e1000 network card and a standard VGA display, which Windows 7 has drivers for. It always starts from BIOS: 64-bit Windows 7 often stops at "Starting Windows" under this machine's UEFI.
+
+```
+petri image build custom --iso D:\isos\win7.iso --kind windows-7
+```
+
+QEMU 11.1 starts this hardware under WHPX with an empty disk and no errors. An install from real Windows 7 media has not been tested yet. Microsoft no longer offers Windows 7 downloads: you need your own media and key.
+
+## Windows XP media
+
+`--kind windows-xp` (in the app: "Windows XP or older") gives the system an old PC it has drivers for: an IDE disk and CD, an RTL8139 network card, a Cirrus display and USB 1.1 for the mouse. It has no virtio device, so XP setup does not stop at a missing disk driver and does not ask for drivers it cannot find. It always starts from BIOS.
+
+```
+petri image build custom --iso D:\isos\xp.iso --kind windows-xp
+```
+
+This is not tested with real XP media yet, and the same restart note as above applies. QEMU 11.1 starts this hardware under WHPX with an empty disk and no errors; whether XP setup finishes on it is still open ([#5](https://github.com/KuchiSofts/petribox/issues/5)). Microsoft offers no XP download: you need your own media and key.
+
+## Use it
+
+```
 petri run custom
 ```
 
-Because a custom system has no Petribox guest agent, Petribox cannot detect when its desktop is ready. The sandbox is reported as started immediately, and its screen shows boot progress. For the same reason, agent-backed features are not available in `custom` sandboxes and return error code `no_agent`:
+A system installed without `--trim` has no Petribox agent, so Petribox cannot see when it is ready. The sandbox counts as started at once, and its screen shows when the system is up. For the same reason these commands do not work in a `custom` sandbox and say so:
 
-- `petri copy` (in) and `petri copy-out`
-- `petri exec` and `petri watch`
-- Guest CPU, memory, and disk usage figures
+- `petri copy` (in and out)
+- `petri exec`
+- memory and CPU figures from inside the guest
 
-The window, network modes (`internet`, `none`, `host`), saved sandboxes (`--keep`), `petri screenshot`, and `petri stop` work the same as for any other system.
+The window, the network modes, `petri screenshot` and `petri stop` work as for any other system.
 
-## Making it the default
+## Make it the default
 
-Running `petri run` with no system name starts the system set in `settings.toml` inside the Petribox data folder:
+`petri run` with no system starts the default one. It is read from `settings.toml`, the app's settings file in the Petribox data folder:
 
-```toml
+```
 default_system = "custom"
 ```
 
-If `default_system` is missing or unknown, `petri run` defaults to `ubuntu`.
+A missing or unknown value means `ubuntu`.
 
 ## What Petribox stores
 
-The image's `manifest.json` records only the ISO filename and its SHA-256 hash, never the folder path where the ISO lived. The ISO itself is not copied. Both the disk and UEFI variable store are read-only; each sandbox writes to its own copy-on-write overlay.
+The image's `manifest.json` records the ISO's file name and SHA-256, never the folder it was in. The ISO itself is not copied. The kept disk and the UEFI settings are read-only; each sandbox writes to its own copy.
 
 ## Licenses
 
-You are responsible for the license of any operating system you install from your own ISO.
+You are responsible for the license of the system you install. For Windows, that means your own license key or media; Petribox builds Microsoft's evaluation image separately (see [windows11.md](Windows-11)).
+
+## Examples
+
+Your own Windows 11 Pro, with your key, in German:
+
+```powershell
+$env:PETRIBOX_PRODUCT_KEY = Read-Host "Product key"
+petri image build custom --iso D:\isos\Win11_de.iso --kind windows --trim super --language de-DE
+Remove-Item Env:PETRIBOX_PRODUCT_KEY
+petri run custom
+```
+
+Windows 10 LTSC, which has one edition and needs no edition name:
+
+```powershell
+petri image build custom --iso D:\isos\win10-ltsc.iso --kind windows --trim standard --edition first
+```
+
+A Linux distribution, installed by hand and made the default:
+
+```powershell
+petri image build custom --iso D:\isos\debian-13-amd64-netinst.iso
+Add-Content "$env:LOCALAPPDATA\petribox\settings.toml" 'default_system = "custom"'
+petri run
+```
+
+## When the build stops
+
+| What you see | What it means | What to do |
+|---|---|---|
+| `Windows setup wrote nothing to the disk in 10 minutes` | Setup did not start from the ISO, or it stopped at an error or a question | Check that `--edition` or your key fits the ISO and that `--language` is the ISO's. LTSC, Server and single-edition media need `--edition first` or your key |
+| `expected a product key: five groups of five letters or digits` | The key in `PETRIBOX_PRODUCT_KEY` has the wrong shape | Use the 25-character key, with or without dashes |
+| `--trim needs --kind windows` | Trim is for Windows 10 and 11 only | Add `--kind windows`, or leave out `--trim` for other systems |
+| `the install ended before the system shut itself down` | A hand install was closed from outside | Shut the system down from inside to keep it |
+
+The full log of the last build is in `images\custom\last-build.log` in the Petribox data folder, and in the app under the card's `...` menu, View build log.

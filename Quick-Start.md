@@ -8,7 +8,7 @@ Make sure setup is complete and the Ubuntu image is built (see [Installation](In
 2. Click **Start Ubuntu 26.04** (or double-click the Ubuntu card, or press **Enter**).
 3. Wait ~15 seconds for the clean Ubuntu desktop to appear inside the Petribox window. You are logged in as `tester` (password `tester`, passwordless `sudo`).
 4. Drag and drop files or folders onto the window to copy them onto the guest's Desktop.
-5. Close the window when you are finished — the temporary disk is deleted automatically.
+5. Close the window when you are finished, and the temporary disk is deleted.
 
 See [The Petribox app](Petribox-App) for hardware presets, network modes, saved sandboxes, and toolbar shortcuts.
 
@@ -26,7 +26,7 @@ When `Petribox.exe` sits beside `petri.exe`, the sandbox opens directly in a Pet
 petri copy <id> .\my-app.deb .\test-data
 ```
 
-Files and folders are copied one-way onto the guest's Desktop (`~/Desktop`) with SHA-256 verification. Symlinks inside folders are skipped and listed rather than followed.
+Files and folders are copied one-way onto the guest's Desktop (`~/Desktop`) with SHA-256 verification. Symlinks inside folders are skipped and listed.
 
 ### Run in the background
 

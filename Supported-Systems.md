@@ -10,8 +10,9 @@ Petribox does not host, bundle, or redistribute operating system images, ISO fil
 |---|---|---|---|
 | Ubuntu 26.04 desktop | Works | Official cloud image from `cloud-images.ubuntu.com` | Checked against Ubuntu's `SHA256SUMS` over HTTPS |
 | Windows 11 | Works (test use) | Microsoft's official 90-day Enterprise Evaluation ISO | Checked against Microsoft's KB5130867 SHA-256; one running sandbox at a time. See [Windows 11](Windows-11) |
-| Your own image (`custom`) | Works | Any installer `.iso` you provide | Install it by hand in the Petribox window with no trimming and reuse it for throwaway or saved sandboxes. See [Custom ISO](Own-ISO) |
-| Windows XP | Planned | Your own installation media and license | Microsoft offers no download, so Petribox cannot fetch it |
+| Your own image (`custom`) | Works | Any installer `.iso` you provide | Install it by hand in the Petribox window and reuse it for throwaway or saved sandboxes. See [Your own ISO](Own-ISO) |
+| Your own Windows 10 or 11 | Works, trimmed | Your own ISO and license | Installs with no clicks and is trimmed to Standard or Super, with the Petribox agent. See [Your own ISO](Own-ISO#trim-your-windows-10-or-11) |
+| Windows 7, Vista and XP | Hardware ready, untested | Your own installation media and license | `--kind windows-7` or `--kind windows-xp` give an old PC they have drivers for. Microsoft offers no download. Tests with real media: [#5](https://github.com/KuchiSofts/petribox/issues/5) |
 | Android | Planned | Official open-source builds | |
 | macOS | Planned, on Mac hosts only | Apple's own installer | Apple's license allows macOS virtual machines only on Apple hardware |
 

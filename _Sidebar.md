@@ -8,7 +8,7 @@
 
 ### Guides
 - [Windows 11](Windows-11)
-- [Custom ISO](Own-ISO)
+- [Your own ISO](Own-ISO)
 - [Custom hardware](Custom-Hardware)
 - [Config files](Config-Files)
 - [Automation and JSON](Automation-and-JSON)
